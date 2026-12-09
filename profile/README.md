@@ -12,6 +12,8 @@
 
 Основная цель проекта — сократить время, затрачиваемое сотрудниками на анализ остатков и планирование закупок, а также снизить риск дефицита или избыточного запаса товаров.
 
+[Инструкция по общему запуску](https://github.com/Terafluxxx/.github#ai-закупщик) находится в интеграционном репозитории `.github`. Он подключает бэкенд и фронтенд как Git submodules и запускает их вместе с PostgreSQL через Docker Compose.
+
 ## 3. Участники команды
 
 | Участник            | Роль                                                    |
@@ -37,7 +39,7 @@
 * <img src="https://skillicons.dev/icons?i=java" width="20" height="20" alt="Java" /> **Java 21** — основной язык backend-разработки
 * <img src="https://skillicons.dev/icons?i=spring" width="20" height="20" alt="Spring Boot" /> **Spring Boot** — разработка серверного приложения
 * <img src="https://skillicons.dev/icons?i=spring" width="20" height="20" alt="Spring Security" /> **Spring Security** — аутентификация и авторизация
-* <img src="https://skillicons.dev/icons?i=spring" width="20" height="20" alt="Spring Data JPA" /> **Spring Data JPA** — работа с базой данных
+* <img src="https://skillicons.dev/icons?i=spring" width="20" height="20" alt="Spring JDBC" /> **Spring JDBC** — работа с базой данных
 * <img src="https://skillicons.dev/icons?i=postgres" width="20" height="20" alt="PostgreSQL" /> **PostgreSQL** — реляционная база данных
 * <img src="https://skillicons.dev/icons?i=maven" width="20" height="20" alt="Maven" /> **Maven** — управление зависимостями и сборка проекта
 
@@ -114,7 +116,7 @@
 docs/
 ├── bpmn
 ├── requirements
-├── architecture
+├── arhitecture
 ├── data
 └── adr
 ```

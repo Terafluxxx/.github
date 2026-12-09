@@ -1,0 +1,8 @@
+[submodule "backend"]
+	path = backend
+	url = https://github.com/Terafluxxx/ai-buyer-backend.git
+	branch = main
+[submodule "frontend"]
+	path = frontend
+	url = https://github.com/Terafluxxx/ai-buyer-frontend.git
+	branch = main
