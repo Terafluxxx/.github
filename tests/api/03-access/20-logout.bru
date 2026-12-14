@@ -1,0 +1,21 @@
+meta {
+  name: Logout
+  type: http
+  seq: 20
+}
+
+post {
+  url: {{baseUrl}}/auth/logout
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Logout", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}

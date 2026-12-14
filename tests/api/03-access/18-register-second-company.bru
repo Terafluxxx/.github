@@ -1,0 +1,31 @@
+meta {
+  name: Register second company
+  type: http
+  seq: 18
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "API test",
+    "email": "other-{{runId}}@example.org",
+    "password": "{{testPassword}}",
+    "companyName": "API test other"
+  }
+}
+
+script:post-response {
+  bru.setVar('otherCompanyId', res.getBody().company.id);
+}
+
+tests {
+  test("Register second company", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().company.id).to.not.equal(bru.getVar('companyId'));
+  });
+}

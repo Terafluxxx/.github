@@ -1,0 +1,25 @@
+meta {
+  name: List with filter and pagination
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{baseUrl}}/products?q=API-{{runId}}&category=API&page=0&size=1
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("List with filter and pagination", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().totalElements).to.equal(1);
+    expect(res.getBody().page).to.equal(0);
+    expect(res.getBody().size).to.equal(1);
+    expect(res.getBody().items[0].id).to.equal(bru.getVar('productId'));
+  });
+}

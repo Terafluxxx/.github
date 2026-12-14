@@ -1,0 +1,3097 @@
+openapi: 3.0.3
+info:
+  title: AI Закупщик API
+  version: 1.0.0
+  description: REST API каталога, закупок и аналитики. Ошибки HTTP передаются как Problem Details (RFC 9457).
+servers:
+  - url: http://127.0.0.1:8080/api/v1
+    description: Локальная сборка приложения
+  - url: http://127.0.0.1:4010
+    description: Prism с примерами ответов
+security:
+  - bearerAuth: []
+tags:
+  - name: Сессии и организации
+  - name: Товары и остатки
+  - name: Продажи
+  - name: Поставщики
+  - name: Закупки
+  - name: CSV-импорт
+  - name: Аналитика
+paths:
+  /auth/register:
+    post:
+      tags:
+        - Сессии и организации
+      summary: Создать организацию и пользователя
+      operationId: register
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Register"
+      responses:
+        "201":
+          description: Ресурс создан.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/auth/register
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                user:
+                  id: "1"
+                  companyId: "1"
+                  name: Покупатель
+                  email: buyer@example.org
+                  createdAt: 2026-12-01T10:00:00Z
+                company:
+                  id: "1"
+                  name: Демо-магазин
+                  createdAt: 2026-12-01T10:00:00Z
+                accessToken: mock-token
+                tokenType: Bearer
+                expiresIn: 3600
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "429":
+          $ref: "#/components/responses/Problem429"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /auth/login:
+    post:
+      tags:
+        - Сессии и организации
+      summary: Войти и получить JWT на один час
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Login"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+              example:
+                user:
+                  id: "1"
+                  companyId: "1"
+                  name: Покупатель
+                  email: buyer@example.org
+                  createdAt: 2026-12-01T10:00:00Z
+                company:
+                  id: "1"
+                  name: Демо-магазин
+                  createdAt: 2026-12-01T10:00:00Z
+                accessToken: mock-token
+                tokenType: Bearer
+                expiresIn: 3600
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "429":
+          $ref: "#/components/responses/Problem429"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /auth/me:
+    get:
+      tags:
+        - Сессии и организации
+      summary: Получить текущий профиль
+      operationId: getProfile
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+              example:
+                company:
+                  id: "1"
+                  name: Демо-магазин
+                  createdAt: 2026-12-01T10:00:00Z
+                user:
+                  id: "1"
+                  companyId: "1"
+                  name: Покупатель
+                  email: buyer@example.org
+                  createdAt: 2026-12-01T10:00:00Z
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /auth/logout:
+    post:
+      tags:
+        - Сессии и организации
+      summary: Отозвать текущую сессию
+      operationId: logout
+      responses:
+        "204":
+          description: Операция выполнена.
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /companies/current:
+    get:
+      tags:
+        - Сессии и организации
+      summary: Получить текущую организацию
+      operationId: getCurrentCompany
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+              example:
+                id: "1"
+                name: Демо-магазин
+                createdAt: 2026-12-01T10:00:00Z
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /companies/{id}:
+    get:
+      tags:
+        - Сессии и организации
+      summary: Получить свою организацию по ID
+      operationId: getCompany
+      description: Запрос идентификатора вне области JWT возвращает 403 до чтения данных организации.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Company"
+              example:
+                id: "1"
+                name: Демо-магазин
+                createdAt: 2026-12-01T10:00:00Z
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /products:
+    get:
+      tags:
+        - Товары и остатки
+      summary: Получить каталог с фильтрацией
+      operationId: listProducts
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 255
+            example: Кофе молотый
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - name,asc
+              - name,desc
+              - sku,asc
+              - createdAt,desc
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductPage"
+              example:
+                items:
+                  - id: "1"
+                    companyId: "1"
+                    sku: COFFEE-1
+                    name: Кофе молотый
+                    category: Бакалея
+                    preferredSupplierId: null
+                    version: 1
+                    createdAt: 2026-12-01T10:00:00Z
+                    updatedAt: 2026-12-01T10:00:00Z
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    post:
+      tags:
+        - Товары и остатки
+      summary: Создать товар и пустой остаток
+      operationId: createProduct
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewProduct"
+      responses:
+        "201":
+          description: Ресурс создан.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+              example:
+                id: "1"
+                companyId: "1"
+                sku: COFFEE-1
+                name: Кофе молотый
+                category: Бакалея
+                preferredSupplierId: null
+                version: 1
+                createdAt: 2026-12-01T10:00:00Z
+                updatedAt: 2026-12-01T10:00:00Z
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /products/{id}:
+    get:
+      tags:
+        - Товары и остатки
+      summary: Получить товар
+      operationId: getProduct
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+              example:
+                id: "1"
+                companyId: "1"
+                sku: COFFEE-1
+                name: Кофе молотый
+                category: Бакалея
+                preferredSupplierId: null
+                version: 1
+                createdAt: 2026-12-01T10:00:00Z
+                updatedAt: 2026-12-01T10:00:00Z
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    patch:
+      tags:
+        - Товары и остатки
+      summary: Изменить поля товара
+      operationId: patchProduct
+      description: null очищает категорию или поставщика, пропущенные поля сохраняются.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductPatch"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    delete:
+      tags:
+        - Товары и остатки
+      summary: Удалить товар без зависимостей
+      operationId: deleteProduct
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "204":
+          description: Операция выполнена.
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /inventory:
+    get:
+      tags:
+        - Товары и остатки
+      summary: Получить складские остатки
+      operationId: listInventory
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InventoryPage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /products/{id}/inventory:
+    get:
+      tags:
+        - Товары и остатки
+      summary: Получить остаток товара
+      operationId: getInventory
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inventory"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    put:
+      tags:
+        - Товары и остатки
+      summary: Заменить количество на складе
+      operationId: putInventory
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuantityInput"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inventory"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /products/{id}/sales/{day}:
+    put:
+      tags:
+        - Продажи
+      summary: Заменить итог продаж за день
+      operationId: putSale
+      description: Ключ записи состоит из товара и даты UTC. Для первой записи передайте version 0. Повтор не создаёт второй записи.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - name: day
+          in: path
+          required: true
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuantityInput"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Sale"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /sales:
+    get:
+      tags:
+        - Продажи
+      summary: Получить дневные продажи
+      operationId: listSales
+      description: Диапазон включительный. Разница между датами не превышает 365 дней.
+      parameters:
+        - name: dateFrom
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+        - name: dateTo
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+        - $ref: "#/components/parameters/ProductId"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalePage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /sales/summary:
+    get:
+      tags:
+        - Продажи
+      summary: Получить сводку продаж
+      operationId: summarizeSales
+      parameters:
+        - name: dateFrom
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+        - name: dateTo
+          in: query
+          required: true
+          schema:
+            type: string
+            format: date
+            example: 2026-12-01
+        - $ref: "#/components/parameters/ProductId"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SalesSummary"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /suppliers:
+    get:
+      tags:
+        - Поставщики
+      summary: Получить список поставщиков
+      operationId: listSuppliers
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - name,asc
+              - name,desc
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SupplierPage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    post:
+      tags:
+        - Поставщики
+      summary: Создать поставщика
+      operationId: createSupplier
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewSupplier"
+      responses:
+        "201":
+          description: Ресурс создан.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/suppliers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /suppliers/{id}:
+    get:
+      tags:
+        - Поставщики
+      summary: Получить поставщика
+      operationId: getSupplier
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    patch:
+      tags:
+        - Поставщики
+      summary: Переименовать поставщика
+      operationId: patchSupplier
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SupplierPatch"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Supplier"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    delete:
+      tags:
+        - Поставщики
+      summary: Удалить поставщика без зависимостей
+      operationId: deleteSupplier
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "204":
+          description: Операция выполнена.
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /products/{id}/suppliers:
+    get:
+      tags:
+        - Поставщики
+      summary: Получить предложения для товара
+      operationId: listProductOffers
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferPage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /suppliers/{id}/products:
+    get:
+      tags:
+        - Поставщики
+      summary: Получить предложения поставщика
+      operationId: listSupplierOffers
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OfferPage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /suppliers/{supplier}/products/{product}:
+    put:
+      tags:
+        - Поставщики
+      summary: Заменить условия предложения
+      operationId: putOffer
+      description: Ключ предложения задан парой поставщик–товар. При первой записи version равна 0.
+      parameters:
+        - name: supplier
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: product
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OfferInput"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Offer"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    delete:
+      tags:
+        - Поставщики
+      summary: Удалить предложение
+      operationId: deleteOffer
+      parameters:
+        - name: supplier
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: product
+          in: path
+          required: true
+          schema:
+            $ref: "#/components/schemas/Id"
+        - $ref: "#/components/parameters/Version"
+      responses:
+        "204":
+          description: Операция выполнена.
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /purchases:
+    get:
+      tags:
+        - Закупки
+      summary: Получить закупки с фильтрацией
+      operationId: listPurchases
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/SupplierId"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - DRAFT
+              - CREATED
+              - ORDERED
+              - RECEIVED
+              - CANCELLED
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - createdAt,asc
+              - createdAt,desc
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchasePage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    post:
+      tags:
+        - Закупки
+      summary: Создать черновик закупки
+      operationId: createPurchase
+      description: Одинаковые ключ и данные возвращают прежнюю закупку. Изменение тела с тем же ключом возвращает 409.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NewPurchase"
+      responses:
+        "201":
+          description: Ресурс создан.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/purchases
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /purchases/{id}:
+    get:
+      tags:
+        - Закупки
+      summary: Получить закупку с позициями
+      operationId: getPurchase
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+    put:
+      tags:
+        - Закупки
+      summary: Заменить содержимое черновика
+      operationId: replacePurchase
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseReplacement"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /purchases/{id}/status:
+    patch:
+      tags:
+        - Закупки
+      summary: Изменить состояние закупки
+      operationId: transitionPurchase
+      description: DRAFT → CREATED → ORDERED → RECEIVED. Отмена допустима до приёмки. Приёмка изменяет остатки одной транзакцией.
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseTransition"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /imports:
+    post:
+      tags:
+        - CSV-импорт
+      summary: Принять CSV на обработку
+      operationId: submitImport
+      description: UTF-8, до 10 MiB и 10 000 строк данных. Повтор определяется ключом, типом и хешем файла.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: "#/components/schemas/ImportInput"
+      responses:
+        "202":
+          description: Задание принято.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/imports
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportJob"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "413":
+          $ref: "#/components/responses/Problem413"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /imports/{id}:
+    get:
+      tags:
+        - CSV-импорт
+      summary: Получить состояние импорта
+      operationId: getImport
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportJob"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /imports/{id}/errors:
+    get:
+      tags:
+        - CSV-импорт
+      summary: Получить ошибки строк CSV
+      operationId: listImportErrors
+      parameters:
+        - $ref: "#/components/parameters/Id"
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ImportRowErrorPage"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /analytics/policy:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить параметры расчёта
+      operationId: getAnalyticsPolicy
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /analytics/recalculations:
+    post:
+      tags:
+        - Аналитика
+      summary: Заказать пересчёт аналитики
+      operationId: requestRecalculation
+      description: Запрос передаётся без тела. Активный пересчёт переиспользуется.
+      parameters:
+        - $ref: "#/components/parameters/IdempotencyKey"
+      responses:
+        "202":
+          description: Задание принято.
+          headers:
+            Location:
+              description: Относительный адрес созданного ресурса или задания.
+              schema:
+                type: string
+                example: /api/v1/analytics/recalculations
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculationJob"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /analytics/recalculations/{id}:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить состояние пересчёта
+      operationId: getRecalculation
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CalculationJob"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /recommendations:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить страницу рекомендаций
+      operationId: listRecommendations
+      description: Для всех страниц одного расчёта укажите snapshotId. До первого снимка возвращается 409 ANALYTICS_NOT_READY.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - $ref: "#/components/parameters/Size"
+        - $ref: "#/components/parameters/ProductId"
+        - name: status
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+              - CRITICAL
+              - NEED_PURCHASE
+              - NORMAL
+              - NO_SALES
+        - name: snapshotId
+          in: query
+          required: false
+          schema:
+            $ref: "#/components/schemas/Id"
+        - name: onlyPurchasable
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: true
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RecommendationPage"
+              example:
+                page: 0
+                size: 20
+                totalElements: 1
+                totalPages: 1
+                items:
+                  - &a2
+                    id: "1"
+                    snapshotId: "1"
+                    productId: "1"
+                    productName: Кофе молотый
+                    sku: COFFEE-1
+                    supplierId: null
+                    price: null
+                    deliveryDays: 7
+                    minOrder: 1
+                    currentStock: 2
+                    salesQuantity: 60
+                    incomingQuantity: 0
+                    averageDailySales: "2.00"
+                    stockDays: "1.00"
+                    reorderPoint: "28.00"
+                    targetStock: "74.00"
+                    recommendedQuantity: 72
+                    estimatedCost: null
+                    status: CRITICAL
+                    warningCodes:
+                      - SUPPLIER_NOT_SELECTED
+                    reason: Рекомендуется купить 72 шт.
+                snapshot: &a1
+                  id: "1"
+                  asOfDate: 2026-12-01
+                  periodFrom: 2026-11-01
+                  periodTo: 2026-11-30
+                  calculatedAt: 2026-12-01T10:00:00Z
+                  dataRevision: 1
+                  isStale: false
+                  policy:
+                    salesWindowDays: 30
+                    safetyDays: 7
+                    coverageDays: 30
+                    fallbackDeliveryDays: 7
+                    currency: RUB
+                    timezone: UTC
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /recommendations/{id}:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить рекомендацию и объяснение
+      operationId: getRecommendation
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Recommendation"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /dashboard:
+    get:
+      tags:
+        - Аналитика
+      summary: Получить показатели и рекомендации для дашборда
+      operationId: getDashboard
+      description: Ответ использует единый снимок. До первого снимка возвращается 409 ANALYTICS_NOT_READY.
+      responses:
+        "200":
+          description: Данные получены.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Dashboard"
+              example:
+                totalProducts: 1
+                criticalProducts: 1
+                productsToPurchase: 1
+                potentialStockouts: 1
+                recommendedBudget: "0.00"
+                unpricedRecommendations: 1
+                snapshot: *a1
+                criticalItems:
+                  - *a2
+                recommendations:
+                  - *a2
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "500":
+          $ref: "#/components/responses/Problem500"
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        $ref: "#/components/schemas/Id"
+    Page:
+      name: page
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+        default: 0
+    Size:
+      name: size
+      in: query
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+    ProductId:
+      name: productId
+      in: query
+      required: false
+      schema:
+        $ref: "#/components/schemas/Id"
+    SupplierId:
+      name: supplierId
+      in: query
+      required: false
+      schema:
+        $ref: "#/components/schemas/Id"
+    Version:
+      name: version
+      in: query
+      required: true
+      schema:
+        type: integer
+        minimum: 0
+        maximum: 2147483647
+      description: Версия из последнего ответа.
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: UUID, повторяемый при повторной отправке того же запроса.
+  responses:
+    Problem400:
+      description: Некорректный JSON, путь, заголовок или параметры.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Bad Request
+            status: 400
+            detail: Некорректный JSON, путь, заголовок или параметры.
+            code: BAD_REQUEST
+            message: Некорректный JSON, путь, заголовок или параметры.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem401:
+      description: Отсутствует действующий JWT или неверны данные входа.
+      headers:
+        WWW-Authenticate:
+          schema:
+            type: string
+            example: Bearer
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: Отсутствует действующий JWT или неверны данные входа.
+            code: UNAUTHORIZED
+            message: Отсутствует действующий JWT или неверны данные входа.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem403:
+      description: JWT действителен, но пользователю недоступна запрошенная операция.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Forbidden
+            status: 403
+            detail: JWT действителен, но пользователю недоступна запрошенная операция.
+            code: FORBIDDEN
+            message: JWT действителен, но пользователю недоступна запрошенная операция.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem404:
+      description: Ресурс отсутствует или находится вне области видимости организации.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Not Found
+            status: 404
+            detail: Ресурс отсутствует или находится вне области видимости организации.
+            code: RESOURCE_NOT_FOUND
+            message: Ресурс отсутствует или находится вне области видимости организации.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem409:
+      description: Версия устарела, ключ использован повторно с другими данными или нарушено состояние ресурса.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Conflict
+            status: 409
+            detail: Версия устарела, ключ использован повторно с другими данными или нарушено состояние ресурса.
+            code: VERSION_CONFLICT
+            message: Версия устарела, ключ использован повторно с другими данными или нарушено состояние ресурса.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem413:
+      description: Файл превышает 10 MiB.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Payload Too Large
+            status: 413
+            detail: Файл превышает 10 MiB.
+            code: FILE_TOO_LARGE
+            message: Файл превышает 10 MiB.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem415:
+      description: Тип содержимого запроса не поддерживается.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Unsupported Media Type
+            status: 415
+            detail: Тип содержимого запроса не поддерживается.
+            code: UNSUPPORTED_MEDIA_TYPE
+            message: Тип содержимого запроса не поддерживается.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem422:
+      description: Поля или значения не удовлетворяют правилам операции.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Unprocessable Entity
+            status: 422
+            detail: Поля или значения не удовлетворяют правилам операции.
+            code: VALIDATION_ERROR
+            message: Поля или значения не удовлетворяют правилам операции.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem429:
+      description: Исчерпан лимит попыток входа или регистрации.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 2147483647
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Too Many Requests
+            status: 429
+            detail: Исчерпан лимит попыток входа или регистрации.
+            code: TOO_MANY_REQUESTS
+            message: Исчерпан лимит попыток входа или регистрации.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+    Problem500:
+      description: Внутренняя ошибка, подробности доступны по traceId.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+          example:
+            type: about:blank
+            title: Internal Server Error
+            status: 500
+            detail: Внутренняя ошибка, подробности доступны по traceId.
+            code: INTERNAL_ERROR
+            message: Внутренняя ошибка, подробности доступны по traceId.
+            traceId: 00000000-0000-4000-8000-000000000001
+            details: []
+  schemas:
+    Id:
+      type: string
+      pattern: ^[1-9][0-9]{0,18}$
+      example: "1"
+      description: Положительный идентификатор в пределах signed int64.
+    FieldError:
+      type: object
+      required:
+        - field
+        - code
+        - message
+      properties:
+        field:
+          type: string
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+          example: Некорректный JSON
+    JobError:
+      type: object
+      required:
+        - code
+        - message
+        - traceId
+        - details
+      properties:
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+          example: Некорректный JSON
+        traceId:
+          type: string
+          format: uuid
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - detail
+        - code
+        - message
+        - traceId
+        - details
+      properties:
+        type:
+          type: string
+          format: uri
+          example: about:blank
+        title:
+          type: string
+          example: Bad Request
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+          example: Некорректный JSON
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+          example: Некорректный JSON
+        traceId:
+          type: string
+          format: uuid
+        details:
+          type: array
+          items:
+            $ref: "#/components/schemas/FieldError"
+    Register:
+      type: object
+      required:
+        - name
+        - email
+        - password
+        - companyName
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: buyer@example.org
+        password:
+          type: string
+          format: password
+          minLength: 8
+          maxLength: 72
+          description: После проверки длины строки сервер проверяет 8–72 байта UTF-8.
+          example: example-password
+        companyName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+      additionalProperties: false
+    Login:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: buyer@example.org
+        password:
+          type: string
+          format: password
+          minLength: 1
+          maxLength: 72
+          description: От 1 до 72 байт UTF-8.
+          example: example-password
+      additionalProperties: false
+    Company:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    User:
+      type: object
+      required:
+        - id
+        - companyId
+        - name
+        - email
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        companyId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        email:
+          type: string
+          format: email
+          maxLength: 255
+          example: buyer@example.org
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    Profile:
+      type: object
+      required:
+        - user
+        - company
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+        company:
+          $ref: "#/components/schemas/Company"
+    Session:
+      type: object
+      required:
+        - accessToken
+        - tokenType
+        - expiresIn
+        - user
+        - company
+      properties:
+        accessToken:
+          type: string
+          example: mock-token
+          description: В mock-ответах возвращается демонстрационное значение.
+        tokenType:
+          type: string
+          enum:
+            - Bearer
+        expiresIn:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          example: 3600
+        user:
+          $ref: "#/components/schemas/User"
+        company:
+          $ref: "#/components/schemas/Company"
+    Product:
+      type: object
+      required:
+        - id
+        - companyId
+        - sku
+        - name
+        - category
+        - preferredSupplierId
+        - version
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        companyId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: COFFEE-1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        category:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+          nullable: true
+        preferredSupplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    NewProduct:
+      type: object
+      required:
+        - sku
+        - name
+      properties:
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: COFFEE-1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        category:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+          nullable: true
+        preferredSupplierId:
+          type: string
+          enum:
+            - null
+          description: Поставщик назначается после создания предложения.
+          nullable: true
+      additionalProperties: false
+    ProductPatch:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: COFFEE-1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        category:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+          nullable: true
+        preferredSupplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+      additionalProperties: false
+      minProperties: 2
+    Inventory:
+      type: object
+      required:
+        - productId
+        - quantity
+        - version
+        - updatedAt
+      properties:
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    QuantityInput:
+      type: object
+      required:
+        - quantity
+        - version
+      properties:
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+      additionalProperties: false
+    Sale:
+      type: object
+      required:
+        - id
+        - productId
+        - quantity
+        - version
+        - saleDate
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        saleDate:
+          type: string
+          format: date
+          example: 2026-12-01
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    SalesSummary:
+      type: object
+      required:
+        - dateFrom
+        - dateTo
+        - totalQuantity
+        - productCount
+      properties:
+        dateFrom:
+          type: string
+          format: date
+          example: 2026-12-01
+        dateTo:
+          type: string
+          format: date
+          example: 2026-12-01
+        totalQuantity:
+          type: integer
+          format: int64
+          minimum: 0
+          maximum: 9007199254740991
+        productCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+    Supplier:
+      type: object
+      required:
+        - id
+        - companyId
+        - name
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        companyId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Поставщик
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    NewSupplier:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+      additionalProperties: false
+    SupplierPatch:
+      type: object
+      required:
+        - name
+        - version
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+      additionalProperties: false
+    Offer:
+      type: object
+      required:
+        - id
+        - supplierId
+        - productId
+        - price
+        - deliveryDays
+        - minOrder
+        - version
+        - createdAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        supplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        price:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        deliveryDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        minOrder:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+    OfferInput:
+      type: object
+      required:
+        - price
+        - deliveryDays
+        - minOrder
+        - version
+      properties:
+        price:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        deliveryDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        minOrder:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+      additionalProperties: false
+    PurchaseLineInput:
+      type: object
+      required:
+        - productId
+        - quantity
+      properties:
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        recommendationId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+      additionalProperties: false
+    PurchaseLine:
+      type: object
+      required:
+        - id
+        - productId
+        - recommendationId
+        - quantity
+        - price
+        - lineTotal
+        - deliveryDays
+        - minOrder
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        recommendationId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+        quantity:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        price:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        lineTotal:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        deliveryDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        minOrder:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+    Purchase:
+      type: object
+      required:
+        - id
+        - companyId
+        - supplierId
+        - createdByUserId
+        - status
+        - version
+        - totalCost
+        - currency
+        - createdAt
+        - updatedAt
+        - receivedAt
+        - items
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        companyId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        supplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        createdByUserId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - CREATED
+            - ORDERED
+            - RECEIVED
+            - CANCELLED
+        version:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        totalCost:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        currency:
+          type: string
+          enum:
+            - RUB
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        updatedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        receivedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PurchaseLine"
+    NewPurchase:
+      type: object
+      required:
+        - supplierId
+        - items
+      properties:
+        supplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PurchaseLineInput"
+          minItems: 1
+          maxItems: 100
+      additionalProperties: false
+    PurchaseReplacement:
+      type: object
+      required:
+        - supplierId
+        - items
+        - version
+      properties:
+        supplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/PurchaseLineInput"
+          minItems: 1
+          maxItems: 100
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+      additionalProperties: false
+    PurchaseTransition:
+      type: object
+      required:
+        - status
+        - version
+      properties:
+        status:
+          type: string
+          enum:
+            - DRAFT
+            - CREATED
+            - ORDERED
+            - RECEIVED
+            - CANCELLED
+        version:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+      additionalProperties: false
+    ImportType:
+      type: string
+      enum:
+        - PRODUCTS
+        - INVENTORY
+        - SALES
+        - SUPPLIERS
+    ImportInput:
+      type: object
+      required:
+        - type
+        - file
+      properties:
+        type:
+          $ref: "#/components/schemas/ImportType"
+        file:
+          type: string
+          format: binary
+      additionalProperties: false
+    ImportJob:
+      type: object
+      required:
+        - id
+        - type
+        - status
+        - fileName
+        - totalRows
+        - processedRows
+        - createdCount
+        - updatedCount
+        - unchangedCount
+        - errorCount
+        - error
+        - createdAt
+        - finishedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        type:
+          type: string
+          enum:
+            - PRODUCTS
+            - INVENTORY
+            - SALES
+            - SUPPLIERS
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+            - COMPLETED_WITH_ERRORS
+        fileName:
+          type: string
+        totalRows:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        processedRows:
+          type: integer
+          minimum: 0
+          maximum: 10000
+        createdCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        updatedCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        unchangedCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        errorCount:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        error:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/JobError"
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        finishedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+          nullable: true
+    ImportRowError:
+      type: object
+      required:
+        - row
+        - field
+        - code
+        - message
+      properties:
+        row:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        field:
+          type: string
+        code:
+          type: string
+          example: BAD_REQUEST
+        message:
+          type: string
+          example: Некорректный JSON
+    CalculationJob:
+      type: object
+      required:
+        - id
+        - status
+        - snapshotId
+        - error
+        - createdAt
+        - finishedAt
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        status:
+          type: string
+          enum:
+            - QUEUED
+            - RUNNING
+            - COMPLETED
+            - FAILED
+        snapshotId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+        error:
+          type: object
+          nullable: true
+          allOf:
+            - $ref: "#/components/schemas/JobError"
+        createdAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        finishedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+          nullable: true
+    Policy:
+      type: object
+      required:
+        - salesWindowDays
+        - safetyDays
+        - coverageDays
+        - fallbackDeliveryDays
+        - currency
+        - timezone
+      properties:
+        salesWindowDays:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          example: 30
+        safetyDays:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          example: 7
+        coverageDays:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+          example: 30
+        fallbackDeliveryDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+          example: 7
+        currency:
+          type: string
+          enum:
+            - RUB
+        timezone:
+          type: string
+          enum:
+            - UTC
+    Snapshot:
+      type: object
+      required:
+        - id
+        - asOfDate
+        - periodFrom
+        - periodTo
+        - calculatedAt
+        - dataRevision
+        - isStale
+        - policy
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        asOfDate:
+          type: string
+          format: date
+          example: 2026-12-01
+        periodFrom:
+          type: string
+          format: date
+          example: 2026-12-01
+        periodTo:
+          type: string
+          format: date
+          example: 2026-12-01
+        calculatedAt:
+          type: string
+          format: date-time
+          example: 2026-12-01T10:00:00Z
+        dataRevision:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        isStale:
+          type: boolean
+          example: false
+        policy:
+          $ref: "#/components/schemas/Policy"
+    Recommendation:
+      type: object
+      required:
+        - id
+        - snapshotId
+        - productId
+        - productName
+        - sku
+        - supplierId
+        - price
+        - deliveryDays
+        - minOrder
+        - currentStock
+        - salesQuantity
+        - incomingQuantity
+        - averageDailySales
+        - stockDays
+        - reorderPoint
+        - targetStock
+        - recommendedQuantity
+        - estimatedCost
+        - status
+        - warningCodes
+        - reason
+      properties:
+        id:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        snapshotId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        productId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+        productName:
+          type: string
+          minLength: 1
+          maxLength: 255
+          example: Кофе молотый
+        sku:
+          type: string
+          minLength: 1
+          maxLength: 100
+          example: COFFEE-1
+        supplierId:
+          type: string
+          pattern: ^[1-9][0-9]{0,18}$
+          example: "1"
+          description: Положительный идентификатор в пределах signed int64.
+          nullable: true
+        price:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+          nullable: true
+        deliveryDays:
+          type: integer
+          minimum: 0
+          maximum: 365
+        minOrder:
+          type: integer
+          minimum: 1
+          maximum: 2147483647
+        currentStock:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        salesQuantity:
+          type: integer
+          format: int64
+          minimum: 0
+        incomingQuantity:
+          type: integer
+          format: int64
+          minimum: 0
+        averageDailySales:
+          type: string
+          example: "2.0000"
+        stockDays:
+          type: string
+          nullable: true
+        reorderPoint:
+          type: string
+        targetStock:
+          type: string
+        recommendedQuantity:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        estimatedCost:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+          nullable: true
+        status:
+          type: string
+          enum:
+            - CRITICAL
+            - NEED_PURCHASE
+            - NORMAL
+            - NO_SALES
+        warningCodes:
+          type: array
+          items:
+            type: string
+        reason:
+          type: string
+    Dashboard:
+      type: object
+      required:
+        - totalProducts
+        - criticalProducts
+        - productsToPurchase
+        - potentialStockouts
+        - recommendedBudget
+        - unpricedRecommendations
+        - snapshot
+        - criticalItems
+        - recommendations
+      properties:
+        totalProducts:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        criticalProducts:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        productsToPurchase:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        potentialStockouts:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        recommendedBudget:
+          type: string
+          pattern: ^(0|[1-9][0-9]{0,11})\.[0-9]{2}$
+          example: "1250.00"
+        unpricedRecommendations:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        snapshot:
+          $ref: "#/components/schemas/Snapshot"
+        criticalItems:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recommendation"
+        recommendations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recommendation"
+    ProductPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Product"
+    InventoryPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Inventory"
+    SalePage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Sale"
+    SupplierPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Supplier"
+    OfferPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Offer"
+    PurchasePage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Purchase"
+    ImportRowErrorPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/ImportRowError"
+    RecommendationPage:
+      type: object
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+        - items
+        - snapshot
+      properties:
+        page:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        size:
+          type: integer
+          minimum: 1
+          maximum: 100
+        totalElements:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        totalPages:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Recommendation"
+        snapshot:
+          $ref: "#/components/schemas/Snapshot"

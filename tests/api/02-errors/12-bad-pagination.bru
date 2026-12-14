@@ -1,0 +1,25 @@
+meta {
+  name: Bad pagination
+  type: http
+  seq: 12
+}
+
+get {
+  url: {{baseUrl}}/products?page=0&size=0
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Bad pagination", function () {
+    expect(res.getStatus()).to.equal(400);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 400, code: 'BAD_REQUEST' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+  });
+}

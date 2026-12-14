@@ -1,0 +1,31 @@
+meta {
+  name: Patch product
+  type: http
+  seq: 7
+}
+
+patch {
+  url: {{baseUrl}}/products/{{productId}}
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+body:json {
+  {
+    "name": "Обновлённый товар",
+    "version": 1
+  }
+}
+
+tests {
+  test("Patch product", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().name).to.equal('Обновлённый товар');
+    expect(res.getBody().version).to.equal(2);
+    expect(res.getBody().category).to.equal('API');
+  });
+}

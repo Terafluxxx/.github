@@ -1,0 +1,25 @@
+meta {
+  name: Foreign company
+  type: http
+  seq: 19
+}
+
+get {
+  url: {{baseUrl}}/companies/{{otherCompanyId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Foreign company", function () {
+    expect(res.getStatus()).to.equal(403);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 403, code: 'FORBIDDEN' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+  });
+}

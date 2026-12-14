@@ -1,0 +1,33 @@
+meta {
+  name: Invalid product
+  type: http
+  seq: 14
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+body:json {
+  {
+    "sku": " ",
+    "name": "Товар"
+  }
+}
+
+tests {
+  test("Invalid product", function () {
+    expect(res.getStatus()).to.equal(422);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 422, code: 'VALIDATION_ERROR' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+    expect(res.getBody().details[0].field).to.equal('sku');
+  });
+}

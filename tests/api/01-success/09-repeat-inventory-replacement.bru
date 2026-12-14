@@ -1,0 +1,30 @@
+meta {
+  name: Repeat inventory replacement
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{baseUrl}}/products/{{productId}}/inventory
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+body:json {
+  {
+    "quantity": 7,
+    "version": 2
+  }
+}
+
+tests {
+  test("Repeat inventory replacement", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().quantity).to.equal(7);
+    expect(res.getBody().version).to.equal(2);
+  });
+}

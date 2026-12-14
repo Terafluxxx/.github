@@ -1,0 +1,36 @@
+meta {
+  name: Create product
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/products
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+body:json {
+  {
+    "sku": "API-{{runId}}",
+    "name": "Тестовый товар",
+    "category": "API"
+  }
+}
+
+script:post-response {
+  bru.setVar('productId', res.getBody().id);
+}
+
+tests {
+  test("Create product", function () {
+    expect(res.getStatus()).to.equal(201);
+    expect(res.getBody().sku).to.equal('API-' + bru.getVar('runId'));
+    expect(res.getBody().version).to.equal(1);
+    expect(res.getHeader('location')).to.equal('/api/v1/products/' + res.getBody().id);
+  });
+}

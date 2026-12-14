@@ -1,0 +1,30 @@
+meta {
+  name: Duplicate registration
+  type: http
+  seq: 15
+}
+
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "name": "API test",
+    "email": "buyer-{{runId}}@example.org",
+    "password": "{{testPassword}}",
+    "companyName": "API test buyer"
+  }
+}
+
+tests {
+  test("Duplicate registration", function () {
+    expect(res.getStatus()).to.equal(409);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 409, code: 'EMAIL_ALREADY_EXISTS' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+  });
+}

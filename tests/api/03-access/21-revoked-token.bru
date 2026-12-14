@@ -1,0 +1,25 @@
+meta {
+  name: Revoked token
+  type: http
+  seq: 21
+}
+
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Revoked token", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 401, code: 'UNAUTHORIZED' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+  });
+}

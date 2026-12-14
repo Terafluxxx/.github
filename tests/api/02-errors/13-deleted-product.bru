@@ -1,0 +1,25 @@
+meta {
+  name: Deleted product
+  type: http
+  seq: 13
+}
+
+get {
+  url: {{baseUrl}}/products/{{productId}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Deleted product", function () {
+    expect(res.getStatus()).to.equal(404);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 404, code: 'RESOURCE_NOT_FOUND' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+  });
+}
