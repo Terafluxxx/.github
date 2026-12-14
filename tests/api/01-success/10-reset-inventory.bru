@@ -1,0 +1,29 @@
+meta {
+  name: Reset inventory
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{baseUrl}}/products/{{productId}}/inventory
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+body:json {
+  {
+    "quantity": 0,
+    "version": 2
+  }
+}
+
+tests {
+  test("Reset inventory", function () {
+    expect(res.getStatus()).to.equal(200);
+    expect(res.getBody().quantity).to.equal(0);
+  });
+}

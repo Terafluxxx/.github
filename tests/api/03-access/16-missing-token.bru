@@ -1,0 +1,22 @@
+meta {
+  name: Missing token
+  type: http
+  seq: 16
+}
+
+get {
+  url: {{baseUrl}}/products
+  body: none
+  auth: none
+}
+
+tests {
+  test("Missing token", function () {
+    expect(res.getStatus()).to.equal(401);
+    expect(res.getHeader('content-type')).to.include('application/problem+json');
+    expect(res.getBody()).to.include({ type: 'about:blank', status: 401, code: 'UNAUTHORIZED' });
+    expect(res.getBody().title).to.be.a('string').and.not.empty;
+    expect(res.getBody().detail).to.be.a('string').and.not.empty;
+    expect(res.getHeader('www-authenticate')).to.equal('Bearer');
+  });
+}

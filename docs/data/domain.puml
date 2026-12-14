@@ -1,0 +1,39 @@
+@startuml
+hide methods
+hide stereotypes
+
+entity company
+entity app_user
+entity product
+entity inventory
+entity sale
+entity supplier
+entity supplier_product
+entity purchase
+entity purchase_item
+entity import_job
+entity import_row_error
+entity calculation_job
+entity analytics_snapshot
+entity recommendation
+
+company ||--o{ app_user
+company ||--o{ product
+company ||--o{ supplier
+company ||--o{ purchase
+company ||--o{ import_job
+company ||--o{ calculation_job
+company ||--o{ analytics_snapshot
+app_user ||--o{ purchase : автор
+product ||--|| inventory
+product ||--o{ sale
+product ||--o{ supplier_product
+supplier ||--o{ supplier_product
+supplier ||--o{ purchase
+purchase ||--|{ purchase_item
+product ||--o{ purchase_item
+import_job ||--o{ import_row_error
+calculation_job }o--o| analytics_snapshot
+analytics_snapshot ||--o{ recommendation
+recommendation |o--o{ purchase_item
+@enduml

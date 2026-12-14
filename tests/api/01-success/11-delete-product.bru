@@ -1,0 +1,21 @@
+meta {
+  name: Delete product
+  type: http
+  seq: 11
+}
+
+delete {
+  url: {{baseUrl}}/products/{{productId}}?version=2
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{jwt}}
+}
+
+tests {
+  test("Delete product", function () {
+    expect(res.getStatus()).to.equal(204);
+  });
+}
