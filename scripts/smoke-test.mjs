@@ -1,9 +1,11 @@
+import { readFileSync } from "node:fs"
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
 import testOrigin from '../tests/stand.cjs'
 
+assert.match(readFileSync(new URL("../.dockerignore", import.meta.url), "utf8"), /^\*\*\/\.env\*/m, "Exclude .env files in nested build contexts")
 const origin = process.argv[2] ?? testOrigin
 
 async function request(path, status, options = {}) {
