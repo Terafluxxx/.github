@@ -1,0 +1,12 @@
+# Сохраняем имя первого тестового стенда и его том PostgreSQL.
+name: buyer-module7
+
+services:
+  frontend:
+    ports: !override
+      - "127.0.0.1:8081:80"
+
+  backend:
+    environment:
+      DEMO_PURCHASES: "true"
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?Set DEMO_PASSWORD for the local purchase demo}

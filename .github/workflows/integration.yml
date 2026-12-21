@@ -26,7 +26,7 @@ jobs:
           printf 'DATABASE_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > .env
           docker compose up --build --detach --wait --wait-timeout 160
       - name: Verify the application through Nginx
-        run: node scripts/smoke-test.mjs
+        run: node scripts/smoke-test.mjs http://127.0.0.1:8080
       - name: Show container logs on failure
         if: failure()
         run: docker compose logs --no-color
