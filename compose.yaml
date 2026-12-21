@@ -5,6 +5,10 @@ services:
     extends:
       file: backend/compose.yaml
       service: db
+    image: postgres:17.6
+    environment:
+      POSTGRES_DB: ${DATABASE_NAME:-aibuyer}
+      POSTGRES_USER: ${DATABASE_USER:-aibuyer}
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
 
@@ -13,7 +17,12 @@ services:
       file: backend/compose.yaml
       service: backend
     build:
-      context: ./backend
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      DATABASE_URL: jdbc:postgresql://db:5432/${DATABASE_NAME:-aibuyer}
+      DATABASE_USER: ${DATABASE_USER:-aibuyer}
+      SPRING_PROFILES_ACTIVE: ${APP_MODE:-local}
     ports: !reset []
     healthcheck:
       test: ["CMD", "bash", "-c", "true </dev/tcp/127.0.0.1/8080"]

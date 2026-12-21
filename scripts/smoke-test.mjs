@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process"
 import { readFileSync } from "node:fs"
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
@@ -83,3 +84,13 @@ assert.equal(dashboard.totalProducts, 1)
 assert.equal(dashboard.productsToPurchase, 0)
 
 console.log('Frontend, SPA routing, authentication, catalog and server analytics passed.')
+
+if (process.argv.includes('--recreate')) {
+  const compose = (...args) => execFileSync('docker', ['compose', ...args], { stdio: 'inherit' })
+  compose('down')
+  compose('up', '-d', '--wait', '--wait-timeout', '180')
+  compose('ps')
+  const persisted = await request(`/api/v1/products/${id}`, 200, { headers })
+  assert.equal((await persisted.json()).sku, product.sku)
+  console.log('Persistence passed: same product ID and SKU after container recreation.')
+}

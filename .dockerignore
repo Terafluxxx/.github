@@ -6,3 +6,15 @@ frontend/node_modules/
 frontend/dist/
 frontend/coverage/
 frontend/.env*
+!backend/
+backend/*
+!backend/pom.xml
+!backend/src/
+backend/src/test/
+**/.env*
+**/.git
+**/.npmrc
+**/*.log
+**/.idea
+**/node_modules
+**/target

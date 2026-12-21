@@ -1,5 +1,4 @@
 name: Integration
-
 on:
   pull_request:
   push:
@@ -11,7 +10,9 @@ permissions:
 jobs:
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    env:
+      HUSKY: '0'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,16 +21,74 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Build and start the stack
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+          cache-dependency-path: backend/pom.xml
+      - name: Build
+        run: |
+          git submodule status
+          mvn -B -ntp -f backend/pom.xml -DskipTests package
+          npm --prefix frontend ci
+          npm --prefix frontend run build
+      - name: Static analysis
+        run: |
+          npm --prefix frontend run lint
+          node --check scripts/smoke-test.mjs
+      - name: Tests
+        run: |
+          mvn -B -ntp -f backend/pom.xml verify
+          npm --prefix frontend run test:run
+      - name: Build images
+        env:
+          DB_PASSWORD: ${{ secrets.TEST_DATABASE_PASSWORD }}
         run: |
           umask 077
-          printf 'DATABASE_PASSWORD=%s\nJWT_SECRET=%s\n' "$(openssl rand -hex 24)" "$(openssl rand -base64 32)" > .env
-          docker compose up --build --detach --wait --wait-timeout 160
-      - name: Verify the application through Nginx
-        run: node scripts/smoke-test.mjs http://127.0.0.1:8080
-      - name: Show container logs on failure
-        if: failure()
-        run: docker compose logs --no-color
-      - name: Remove CI containers and data
-        if: always()
-        run: docker compose down --volumes
+          password=${DB_PASSWORD:-$(openssl rand -hex 24)}
+          echo "::add-mask::$password"
+          printf 'DATABASE_PASSWORD=%s\nJWT_SECRET=%s\n' "$password" "$(openssl rand -base64 32)" > .env
+          docker compose config --quiet
+          docker compose build
+      - name: Start and verify persistence
+        run: |
+          docker compose up -d --wait --wait-timeout 180
+          docker compose ps
+          node scripts/smoke-test.mjs http://127.0.0.1:8080 --recreate
+      - name: Export verified images
+        run: docker save ai-buyer-frontend ai-buyer-backend | gzip > "$RUNNER_TEMP/images.tar.gz"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: images
+          path: ${{ runner.temp }}/images.tar.gz
+          retention-days: 1
+      - name: Clean ephemeral runner
+        if: always() && hashFiles('.env') != ''
+        run: docker compose down -v
+
+  publish:
+    needs: compose
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: images
+      - name: Publish to GHCR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker load -i images.tar.gz
+          echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for service in frontend backend; do
+            ref="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/ai-buyer-$service:$GITHUB_SHA"
+            docker tag "ai-buyer-$service" "$ref"
+            docker push "$ref"
+            echo "Published $ref" >> "$GITHUB_STEP_SUMMARY"
+          done
