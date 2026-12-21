@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { setTimeout as delay } from 'node:timers/promises'
 
-const origin = process.argv[2] ?? 'http://127.0.0.1:8080'
+import testOrigin from '../tests/stand.cjs'
+
+const origin = process.argv[2] ?? testOrigin
 
 async function request(path, status, options = {}) {
   const response = await fetch(new URL(path, origin), {

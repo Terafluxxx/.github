@@ -11,6 +11,8 @@ entity supplier
 entity supplier_product
 entity purchase
 entity purchase_item
+entity purchase_route
+entity purchase_event
 entity import_job
 entity import_row_error
 entity calculation_job
@@ -30,6 +32,12 @@ product ||--o{ sale
 product ||--o{ supplier_product
 supplier ||--o{ supplier_product
 supplier ||--o{ purchase
+company ||--o| purchase_route
+app_user ||--o| purchase_route : закупщик
+app_user ||--o| purchase_route : руководитель
+app_user |o--o{ purchase : согласующий
+purchase ||--o{ purchase_event
+app_user ||--o{ purchase_event : получатель
 purchase ||--|{ purchase_item
 product ||--o{ purchase_item
 import_job ||--o{ import_row_error

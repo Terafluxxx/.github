@@ -1,11 +1,13 @@
 openapi: 3.0.3
 info:
   title: AI Закупщик API
-  version: 1.0.0
+  version: 1.1.0
   description: REST API каталога, закупок и аналитики. Ошибки HTTP передаются как Problem Details (RFC 9457).
 servers:
   - url: http://127.0.0.1:8080/api/v1
     description: Локальная сборка приложения
+  - url: http://127.0.0.1:8081/api/v1
+    description: Тестовый стенд с отдельной базой
   - url: http://127.0.0.1:4010
     description: Prism с примерами ответов
 security:
@@ -953,7 +955,14 @@ paths:
         - Закупки
       summary: Получить закупки с фильтрацией
       operationId: listPurchases
+      description: Итоги по всем найденным закупкам, включая черновики и отменённые. Период по дате создания в UTC, обе границы включены, не позднее сегодня.
       parameters:
+        - name: dateFrom
+          in: query
+          schema: { type: string, format: date }
+        - name: dateTo
+          in: query
+          schema: { type: string, format: date }
         - $ref: "#/components/parameters/Page"
         - $ref: "#/components/parameters/Size"
         - $ref: "#/components/parameters/SupplierId"
@@ -1105,7 +1114,7 @@ paths:
         - Закупки
       summary: Изменить состояние закупки
       operationId: transitionPurchase
-      description: DRAFT → CREATED → ORDERED → RECEIVED. Отмена допустима до приёмки. Приёмка изменяет остатки одной транзакцией.
+      description: DRAFT → CREATED → ORDERED → RECEIVED. В организации с маршрутом CREATED назначает руководителя и требует APPROVED перед заказом. REJECTED отменяет закупку. Отмена допустима до приёмки. Приёмка изменяет остатки одной транзакцией.
       parameters:
         - $ref: "#/components/parameters/Id"
       requestBody:
@@ -1121,6 +1130,118 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /purchase-routes/current:
+    get:
+      tags: [Закупки]
+      operationId: getPurchaseRoute
+      summary: Получить роль и фиксированный маршрут своей организации
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PurchaseRoute"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /purchases/{id}/approval:
+    patch:
+      tags: [Закупки]
+      operationId: decidePurchase
+      summary: Принять решение по назначенной заявке
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PurchaseDecision"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Purchase"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "404":
+          $ref: "#/components/responses/Problem404"
+        "409":
+          $ref: "#/components/responses/Problem409"
+        "415":
+          $ref: "#/components/responses/Problem415"
+        "422":
+          $ref: "#/components/responses/Problem422"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /notifications:
+    get:
+      tags: [Закупки]
+      operationId: listNotifications
+      summary: Получить до 50 доставленных уведомлений сотрудника, сначала непрочитанные, и общее число непрочитанных
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Inbox"
+        "400":
+          $ref: "#/components/responses/Problem400"
+        "401":
+          $ref: "#/components/responses/Problem401"
+        "403":
+          $ref: "#/components/responses/Problem403"
+        "500":
+          $ref: "#/components/responses/Problem500"
+  /notifications/{id}:
+    patch:
+      tags: [Закупки]
+      operationId: readNotification
+      summary: Отметить уведомление прочитанным
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkRead"
+      responses:
+        "200":
+          description: Успешно
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Notification"
         "400":
           $ref: "#/components/responses/Problem400"
         "401":
@@ -2329,6 +2450,43 @@ components:
           type: integer
           minimum: 1
           maximum: 2147483647
+    PurchaseRoute:
+      type: object
+      required: [role, buyer, manager]
+      properties:
+        role: { type: string, enum: [BUYER, MANAGER, SOLO] }
+        buyer: { type: string, nullable: true, example: Анна Волкова }
+        manager: { type: string, nullable: true, example: Илья Орлов }
+    PurchaseDecision:
+      type: object
+      additionalProperties: false
+      required: [decision, version]
+      properties:
+        decision: { type: string, enum: [APPROVED, REJECTED] }
+        version: { type: integer, minimum: 1, maximum: 2147483647 }
+    MarkRead:
+      type: object
+      additionalProperties: false
+      required: [read]
+      properties:
+        read: { type: boolean, enum: [true] }
+    Notification:
+      type: object
+      required: [id, purchaseId, message, createdAt, readAt]
+      properties:
+        id: { $ref: "#/components/schemas/Id" }
+        purchaseId: { $ref: "#/components/schemas/Id" }
+        message: { type: string, example: Заявка №1 согласована }
+        createdAt: { type: string, format: date-time }
+        readAt: { type: string, format: date-time, nullable: true }
+    Inbox:
+      type: object
+      required: [items, unread]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Notification" }
+        unread: { type: integer, minimum: 0 }
     Purchase:
       type: object
       required:
@@ -2345,6 +2503,14 @@ components:
         - receivedAt
         - items
       properties:
+        approval:
+          type: string
+          enum: [PENDING, APPROVED, REJECTED, null]
+          nullable: true
+        approverId:
+          type: string
+          nullable: true
+          pattern: ^[1-9][0-9]{0,18}$
         id:
           type: string
           pattern: ^[1-9][0-9]{0,18}$
@@ -3008,6 +3174,9 @@ components:
     PurchasePage:
       type: object
       required:
+        - totalCost
+        - approved
+        - rejected
         - page
         - size
         - totalElements
@@ -3034,6 +3203,9 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Purchase"
+        totalCost: { type: string, example: "1250.00" }
+        approved: { type: integer, minimum: 0 }
+        rejected: { type: integer, minimum: 0 }
     ImportRowErrorPage:
       type: object
       required:
