@@ -1,0 +1,4 @@
+# Compatibility entry point. Keep the module 7 overrides on compose.yaml.
+name: ai-buyer
+include:
+  - compose.yaml
